@@ -441,6 +441,12 @@ interface UiStrings {
     val nearbyAddressLabel: String
     val nearbyPhoneLabel: String
     val nearbyApproxLocationBanner: String
+    val nearbyGpsOffBanner: String
+    val nearbyTurnOnGpsBtn: String
+    val nearbyApproxPermissionBanner: String
+    val nearbyAllowPreciseBtn: String
+    val nearbyWeakGpsSignalBanner: String
+    val nearbyRefreshGpsBtn: String
     val nearbyPermissionRequiredTitle: String
     val nearbyPermissionRequiredDesc: String
     val nearbyAllowLocationBtn: String
@@ -1243,7 +1249,13 @@ private object BanglaUiStrings : UiStrings {
     override val nearbyCallBtn = "কল করুন"
     override val nearbyAddressLabel = "ঠিকানা"
     override val nearbyPhoneLabel = "ফোন"
-    override val nearbyApproxLocationBanner = "লোকেশন আনুমানিক — আরও সঠিক ফলের জন্য নিখুঁত GPS চালু করুন বা রিফ্রেশ করুন।"
+    override val nearbyApproxLocationBanner = "লোকেশন নির্ভুলতা কম — খোলা জায়গায় যান বা রিফ্রেশ করুন।"
+    override val nearbyGpsOffBanner = "ফোনের GPS / লোকেশন বন্ধ আছে। সঠিক ফলের জন্য চালু করুন।"
+    override val nearbyTurnOnGpsBtn = "GPS চালু করুন"
+    override val nearbyApproxPermissionBanner = "অ্যাপের অনুমতিতে আনুমানিক লোকেশন দেওয়া আছে — নিখুঁত লোকেশন দিন।"
+    override val nearbyAllowPreciseBtn = "নিখুঁত অনুমতি"
+    override val nearbyWeakGpsSignalBanner = "ভেতরে GPS সিগন্যাল দুর্বল — খোলা জায়গায় যান বা রিফ্রেশ করুন।"
+    override val nearbyRefreshGpsBtn = "রিফ্রেশ"
     override val nearbyPermissionRequiredTitle = "কাছের কৃষি সেবা খুঁজতে লোকেশন প্রয়োজন"
     override val nearbyPermissionRequiredDesc = "আপনার এলাকার কীটনাশক, বীজের দোকান ও কৃষি অফিস দেখতে অনুমতি দিন।"
     override val nearbyAllowLocationBtn = "লোকেশন অনুমতি দিন"
@@ -2027,7 +2039,13 @@ private object EnglishUiStrings : UiStrings {
     override val nearbyCallBtn = "Call"
     override val nearbyAddressLabel = "Address"
     override val nearbyPhoneLabel = "Phone"
-    override val nearbyApproxLocationBanner = "Location approximate — enable precise GPS or refresh for tighter results."
+    override val nearbyApproxLocationBanner = "Location accuracy is currently low — move outdoors or tap Refresh."
+    override val nearbyGpsOffBanner = "Device GPS / Location is turned off. Turn it on for accurate results."
+    override val nearbyTurnOnGpsBtn = "Turn on GPS"
+    override val nearbyApproxPermissionBanner = "Precise location is off in app permissions — allow Precise location."
+    override val nearbyAllowPreciseBtn = "Allow Precise"
+    override val nearbyWeakGpsSignalBanner = "GPS signal is weak indoors — move to an open spot or tap Refresh."
+    override val nearbyRefreshGpsBtn = "Refresh"
     override val nearbyPermissionRequiredTitle = "Location access finds nearby agro shops"
     override val nearbyPermissionRequiredDesc = "Allow location to locate nearby pesticide stores, seed shops, and Krishi offices."
     override val nearbyAllowLocationBtn = "Allow Location"

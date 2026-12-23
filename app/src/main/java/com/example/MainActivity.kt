@@ -595,12 +595,15 @@ private fun AuthenticatedShell(
     }
 
     var canScheduleExactAlarms by remember { mutableStateOf(viewModel.canScheduleExactAlarms()) }
+    var pendingNearbyLocationRefresh by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel, language) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 canScheduleExactAlarms = viewModel.canScheduleExactAlarms()
-                viewModel.refreshLocationPermissionFlag()
+                if (viewModel.refreshLocationPermissionFlag()) {
+                    pendingNearbyLocationRefresh = true
+                }
                 viewModel.refreshNetworkAndSync(language)
                 scope.launch(Dispatchers.IO) {
                     RemoteConfigRepository.shared().fetchAndActivateNonBlocking()
@@ -1550,6 +1553,12 @@ private fun AuthenticatedShell(
                                 )
                             }
                         composable(ROUTE_NEARBY) {
+                            LaunchedEffect(pendingNearbyLocationRefresh) {
+                                if (pendingNearbyLocationRefresh) {
+                                    pendingNearbyLocationRefresh = false
+                                    viewModel.loadNearbyPlaces(language, forceRefresh = true)
+                                }
+                            }
                             NearbyScreen(
                                 uiState = nearbyUiState,
                                 strings = strings,
@@ -1559,6 +1568,7 @@ private fun AuthenticatedShell(
                                 onSelectRadiusKm = { km -> viewModel.setNearbyRadiusKm(km, language) },
                                 onSelectPlace = viewModel::selectNearbyPlace,
                                 onPermissionResult = {
+                                    pendingNearbyLocationRefresh = false
                                     viewModel.refreshLocationPermissionFlag()
                                     viewModel.loadNearbyPlaces(language, forceRefresh = true)
                                 },

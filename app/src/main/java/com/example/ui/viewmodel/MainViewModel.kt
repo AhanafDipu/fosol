@@ -25,6 +25,7 @@ import com.example.data.local.FarmWeatherCacheEntity
 import com.example.data.local.HealthyCroppingDatabase
 import com.example.data.local.NearbyAgroCacheEntity
 import com.example.data.local.toEntity
+import com.example.data.location.LocationIssueReason
 import com.example.data.location.LocationPrivacy
 import com.example.data.location.LocationSnapshot
 import com.example.data.location.NearbyContextReport
@@ -176,6 +177,9 @@ data class NearbyPlacesUiState(
     val fromOfflineCache: Boolean = false,
     val usingFallbackOffices: Boolean = false,
     val hasLocationPermission: Boolean = false,
+    val isSystemLocationEnabled: Boolean = true,
+    val isApproximatePermissionOnly: Boolean = false,
+    val locationIssue: LocationIssueReason = LocationIssueReason.NONE,
     val errorMessage: String? = null
 ) {
     val filteredPlaces: List<NearbyPlace>
@@ -504,10 +508,24 @@ class MainViewModel(
     val isTranslatingResult: StateFlow<Boolean> = _isTranslatingResult.asStateFlow()
 
     private val _nearbyUiState = MutableStateFlow(
-        NearbyPlacesUiState(
-            hasLocationPermission = nearbyLocator?.hasLocationPermission() ?: false,
-            isApproximateLocation = nearbyLocator?.isApproximateLocationOnly() ?: false
-        )
+        run {
+            val hasPerm = nearbyLocator?.hasLocationPermission() ?: false
+            val approxOnly = nearbyLocator?.isApproximateLocationOnly() ?: false
+            val sysLocOn = nearbyLocator?.isSystemLocationEnabled() ?: true
+            val initialIssue = when {
+                !hasPerm -> LocationIssueReason.PERMISSION_DENIED
+                !sysLocOn -> LocationIssueReason.SYSTEM_LOCATION_OFF
+                approxOnly -> LocationIssueReason.APPROXIMATE_PERMISSION_ONLY
+                else -> LocationIssueReason.NONE
+            }
+            NearbyPlacesUiState(
+                hasLocationPermission = hasPerm,
+                isSystemLocationEnabled = sysLocOn,
+                isApproximatePermissionOnly = approxOnly,
+                isApproximateLocation = approxOnly || !sysLocOn,
+                locationIssue = initialIssue
+            )
+        }
     )
     val nearbyUiState: StateFlow<NearbyPlacesUiState> = _nearbyUiState.asStateFlow()
 
@@ -767,12 +785,45 @@ class MainViewModel(
         }
     }
 
-    fun refreshLocationPermissionFlag() {
-        val locator = nearbyLocator ?: return
-        _nearbyUiState.value = _nearbyUiState.value.copy(
-            hasLocationPermission = locator.hasLocationPermission(),
-            isApproximateLocation = locator.isApproximateLocationOnly()
+    /**
+     * Re-checks app location permission and system GPS state.
+     * Returns true when location capability just improved (permission granted,
+     * upgraded from approximate to precise, or system GPS turned back on).
+     */
+    fun refreshLocationPermissionFlag(): Boolean {
+        val locator = nearbyLocator ?: return false
+        val prev = _nearbyUiState.value
+        val hasPerm = locator.hasLocationPermission()
+        val hasFine = locator.hasFineLocationPermission()
+        val approxOnly = locator.isApproximateLocationOnly()
+        val sysLocOn = locator.isSystemLocationEnabled()
+
+        val gainedPermission = !prev.hasLocationPermission && hasPerm
+        val upgradedToFine = prev.isApproximatePermissionOnly && !approxOnly && hasFine
+        val turnedOnSystemGps = !prev.isSystemLocationEnabled && sysLocOn
+        val improved = gainedPermission || upgradedToFine || turnedOnSystemGps
+
+        val nextIssue = when {
+            !hasPerm -> LocationIssueReason.PERMISSION_DENIED
+            !sysLocOn -> LocationIssueReason.SYSTEM_LOCATION_OFF
+            approxOnly -> LocationIssueReason.APPROXIMATE_PERMISSION_ONLY
+            improved -> LocationIssueReason.NONE
+            else -> prev.locationIssue
+        }
+        val nextApprox = when {
+            approxOnly || !sysLocOn -> true
+            improved -> false
+            else -> prev.isApproximateLocation
+        }
+
+        _nearbyUiState.value = prev.copy(
+            hasLocationPermission = hasPerm,
+            isSystemLocationEnabled = sysLocOn,
+            isApproximatePermissionOnly = approxOnly,
+            isApproximateLocation = nextApprox,
+            locationIssue = nextIssue
         )
+        return improved
     }
 
     fun loadNearbyPlaces(
@@ -786,7 +837,10 @@ class MainViewModel(
         if (!forceRefresh &&
             curNearby.places.isNotEmpty() &&
             !curNearby.fromOfflineCache &&
-            !curNearby.usingFallbackOffices
+            !curNearby.usingFallbackOffices &&
+            !curNearby.isApproximateLocation &&
+            curNearby.isSystemLocationEnabled &&
+            !curNearby.isApproximatePermissionOnly
         ) {
             return
         }
@@ -835,6 +889,9 @@ class MainViewModel(
                     fromOfflineCache = result.fromOfflineCache,
                     usingFallbackOffices = result.usingFallbackOffices,
                     hasLocationPermission = locator.hasLocationPermission(),
+                    isSystemLocationEnabled = result.isSystemLocationEnabled,
+                    isApproximatePermissionOnly = result.isApproximatePermissionOnly,
+                    locationIssue = result.locationIssue,
                     errorMessage = null
                 )
             } catch (ce: CancellationException) {
