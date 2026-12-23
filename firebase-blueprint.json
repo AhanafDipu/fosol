@@ -1,0 +1,495 @@
+{
+  "entities": {
+    "Farm": {
+      "title": "Farm",
+      "description": "A user-owned farm or plot group managed inside HealthyCropping.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Google user UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Farm or plot name (1 to 80 characters)."
+        },
+        "location": {
+          "type": "string",
+          "description": "Village, union, or upazila name (0 to 100 characters)."
+        },
+        "primaryCrop": {
+          "type": "string",
+          "enum": ["RICE", "WHEAT", "POTATO", "CHILI", "VEGETABLES", "JUTE", "MANGO", "BANANA", "OTHER"],
+          "description": "Primary crop grown on this farm."
+        },
+        "plotCount": {
+          "type": "integer",
+          "description": "Number of plots or blocks (1 to 100)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional field notes (0 to 300 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "location",
+        "primaryCrop",
+        "plotCount",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Scan": {
+      "title": "Scan",
+      "description": "Crop disease AI diagnosis record saved for a farmer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Google user UID."
+        },
+        "cropType": {
+          "type": "string",
+          "enum": ["AUTO", "RICE", "WHEAT", "POTATO", "CHILI", "VEGETABLES", "JUTE", "MANGO", "BANANA", "FLOWER", "OTHER"],
+          "description": "Target crop category or auto-identified plant/flower category."
+        },
+        "cropDisplayName": {
+          "type": "string",
+          "description": "Localized crop, fruit, or flower name shown in UI."
+        },
+        "cropVariety": {
+          "type": "string",
+          "description": "Optional farmer-provided or AI-detected variety/sub-type (e.g., BRRI Dhan-28, Tomato, Amrapali)."
+        },
+        "plantOverview": {
+          "type": "string",
+          "description": "Optional botanical origin, native region, and cultivation overview identified by AI Lens."
+        },
+        "farmerNotes": {
+          "type": "string",
+          "description": "Optional extra field context provided by the farmer for online AI analysis."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Optional linked Farm document ID."
+        },
+        "farmName": {
+          "type": "string",
+          "description": "Optional linked Farm display name."
+        },
+        "thumbBase64": {
+          "type": "string",
+          "description": "Optional compact ~200px JPEG thumbnail encoded as Base64 (< 15 KB raw bytes)."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Legacy inline photo kept optional only until background migration moves it to media/main."
+        },
+        "locationLabel": {
+          "type": "string",
+          "description": "Optional resolved area/Upazila/District label where the scan was captured."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Optional WGS84 latitude of the scan location."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Optional WGS84 longitude of the scan location."
+        },
+        "nearbySummary": {
+          "type": "string",
+          "description": "Optional location-aware advisory on agro shops and DAE solutions."
+        },
+        "nearbyAgroPlaces": {
+          "type": "array",
+          "description": "Real nearby agro, pesticide, market, or agriculture office places (up to 8)."
+        },
+        "diseaseName": {
+          "type": "string",
+          "description": "Detected disease or healthy state title."
+        },
+        "scientificName": {
+          "type": "string",
+          "description": "Scientific pathogen name if applicable."
+        },
+        "healthStatus": {
+          "type": "string",
+          "enum": ["HEALTHY", "MILD", "SEVERE"],
+          "description": "Triage severity status."
+        },
+        "confidencePercent": {
+          "type": "integer",
+          "description": "Model confidence percentage (0 to 100)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Farmer-friendly diagnosis summary."
+        },
+        "symptoms": {
+          "type": "array",
+          "description": "Observed symptom bullets (up to 10)."
+        },
+        "immediateActions": {
+          "type": "array",
+          "description": "Recommended immediate treatment actions (up to 10)."
+        },
+        "preventionTips": {
+          "type": "array",
+          "description": "Preventive agronomic practices (up to 10)."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["bn", "en"],
+          "description": "Language in which the scan result was generated."
+        },
+        "treatmentStartedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp set when the farmer marks treatment as started."
+        },
+        "parentScanId": {
+          "type": "string",
+          "description": "Optional ID of the baseline scan when this scan is a follow-up re-scan."
+        },
+        "lastFollowUpScanId": {
+          "type": "string",
+          "description": "Optional ID of the most recent follow-up re-scan linked to this baseline scan."
+        },
+        "recoveryProbability": {
+          "type": "integer",
+          "description": "Optional AI-assessed plant recovery probability percentage (0 to 100)."
+        },
+        "imageIssue": {
+          "type": "string",
+          "enum": ["NONE", "TOO_BLURRY", "BLURRY", "TOO_DARK", "TOO_FAR", "NOT_A_PLANT", "GLARE"],
+          "description": "Photo quality triage flag detected before/during diagnosis."
+        },
+        "trustLevel": {
+          "type": "string",
+          "enum": ["HIGH", "MEDIUM", "LOW", "RETAKE_REQUIRED", "PRELIMINARY"],
+          "description": "Diagnosis confidence/trust tier computed by DiagnosisTrustEvaluator."
+        },
+        "candidateDiseases": {
+          "type": "array",
+          "description": "Optional differential candidate disease entries (up to 3 encoded strings)."
+        },
+        "recommendedProducts": {
+          "type": "array",
+          "description": "Optional whitelisted approved input guide entries matched locally (up to 5 encoded strings)."
+        },
+        "feedbackHelpful": {
+          "type": "boolean",
+          "description": "Optional quick helpfulness rating submitted by the farmer."
+        },
+        "feedbackReason": {
+          "type": "string",
+          "enum": ["WRONG_CROP", "WRONG_DISEASE", "UNCLEAR_STEPS"],
+          "description": "Optional reason when feedbackHelpful is false."
+        },
+        "feedbackAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when helpfulness feedback was recorded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "cropType",
+        "cropDisplayName",
+        "diseaseName",
+        "scientificName",
+        "healthStatus",
+        "confidencePercent",
+        "summary",
+        "symptoms",
+        "immediateActions",
+        "preventionTips",
+        "languageCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CareReminder": {
+      "title": "CareReminder",
+      "description": "Scheduled crop care treatment or follow-up re-scan reminder synchronized with local Room alarms.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Google user UID."
+        },
+        "scanId": {
+          "type": "string",
+          "description": "Linked Scan document ID."
+        },
+        "cropDisplayName": {
+          "type": "string",
+          "description": "Localized crop or plant display name (1 to 80 characters)."
+        },
+        "diseaseName": {
+          "type": "string",
+          "description": "Localized disease or care title (1 to 120 characters)."
+        },
+        "imageThumbBase64": {
+          "type": "string",
+          "description": "Optional compact Base64 JPEG thumbnail (<= 60000 characters)."
+        },
+        "triggerAtEpochMs": {
+          "type": "integer",
+          "description": "Scheduled alarm timestamp in UTC epoch milliseconds."
+        },
+        "repeatRule": {
+          "type": "string",
+          "enum": ["ONCE", "DAILY", "EVERY_3_DAYS", "WEEKLY", "CUSTOM"],
+          "description": "Reminder recurrence rule."
+        },
+        "customIntervalDays": {
+          "type": "integer",
+          "description": "Optional custom recurrence interval in days (1 to 90), required when repeatRule is CUSTOM."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional care note (0 to 300 characters)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "SNOOZED", "DONE", "DISMISSED"],
+          "description": "Current lifecycle status of the care reminder."
+        },
+        "completedAtEpochMs": {
+          "type": "integer",
+          "description": "Optional epoch timestamp when the reminder was marked done."
+        },
+        "updatedAtEpochMs": {
+          "type": "integer",
+          "description": "Client mutation timestamp in UTC epoch milliseconds for conflict resolution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "scanId",
+        "cropDisplayName",
+        "diseaseName",
+        "triggerAtEpochMs",
+        "repeatRule",
+        "status",
+        "updatedAtEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScanMedia": {
+      "title": "ScanMedia",
+      "description": "Full compressed crop scan photo stored separately from scan metadata for lightweight history pagination.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Google user UID."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Compressed JPEG full scan photo encoded as Base64 (<= 160000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "imageBase64",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TreatmentPlan": {
+      "title": "TreatmentPlan",
+      "description": "Structured treatment plan generated from approved catalog data and follow-up photo checkpoints.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "scanId": { "type": "string" },
+        "farmId": { "type": "string" },
+        "cropDisplayName": { "type": "string" },
+        "diseaseName": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "IMPROVING", "SAME", "WORSE", "COMPLETED"]
+        },
+        "steps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "followUpDays": {
+          "type": "array",
+          "items": { "type": "integer" }
+        },
+        "consecutiveWorseCount": { "type": "integer" },
+        "latestRecoveryPercent": { "type": "integer" },
+        "startedAtEpochMs": { "type": "integer" },
+        "updatedAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "scanId",
+        "cropDisplayName",
+        "diseaseName",
+        "status",
+        "steps",
+        "followUpDays",
+        "consecutiveWorseCount",
+        "startedAtEpochMs",
+        "updatedAtEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeedbackSubmission": {
+      "title": "FeedbackSubmission",
+      "description": "Structured farmer feedback on scan accuracy with opt-in photo eval consent.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "scanId": { "type": "string" },
+        "verdict": { "type": "string", "enum": ["YES", "NO"] },
+        "correctCropId": { "type": "string" },
+        "correctDiseaseId": { "type": "string" },
+        "photoConsent": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "scanId",
+        "verdict",
+        "photoConsent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserConsent": {
+      "title": "UserConsent",
+      "description": "Immutable per-version record of Terms of Use & Privacy Policy acceptance for a user.",
+      "type": "object",
+      "properties": {
+        "termsVersion": {
+          "type": "integer",
+          "description": "Positive integer Terms & Privacy consent version matching document ID."
+        },
+        "acceptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Application versionName string when accepted (1 to 40 chars)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["bn", "en"],
+          "description": "UI language active when consent was accepted."
+        },
+        "analytics": {
+          "type": "boolean",
+          "description": "Whether the user opted into optional anonymous crash/analytics collection."
+        }
+      },
+      "required": [
+        "termsVersion",
+        "acceptedAt",
+        "appVersion",
+        "language",
+        "analytics"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/farms/{farmId}": {
+      "schema": {
+        "$ref": "#/entities/Farm"
+      },
+      "description": "User-owned farms, growth stage context, area, harvest date, and weather alert preference."
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": {
+        "$ref": "#/entities/Scan"
+      },
+      "description": "User-owned crop disease scan history metadata and thumbnails."
+    },
+    "/users/{userId}/scans/{scanId}/media/{mediaId}": {
+      "schema": {
+        "$ref": "#/entities/ScanMedia"
+      },
+      "description": "Full compressed photo document (/media/main) for a scan."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": {
+        "$ref": "#/entities/CareReminder"
+      },
+      "description": "User-owned crop care treatment reminders synchronized across devices."
+    },
+    "/users/{userId}/plans/{planId}": {
+      "schema": {
+        "$ref": "#/entities/TreatmentPlan"
+      },
+      "description": "User-owned structured crop treatment plans and follow-up checkpoints."
+    },
+    "/users/{userId}/feedback/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/FeedbackSubmission"
+      },
+      "description": "User-owned diagnostic feedback submissions and explicit photo consent."
+    },
+    "/users/{userId}/consents/{version}": {
+      "schema": {
+        "$ref": "#/entities/UserConsent"
+      },
+      "description": "Create-only audit records of user acceptance of a given Terms & Privacy version."
+    }
+  }
+}

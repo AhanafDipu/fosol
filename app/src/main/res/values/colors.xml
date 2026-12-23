@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest_emerald">#FF235B35</color>
+    <color name="harvest_amber">#FF8C5E14</color>
+    <color name="teal_sprout">#FF1E6A56</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="cream_canvas">#FFF8FAF7</color>
+</resources>

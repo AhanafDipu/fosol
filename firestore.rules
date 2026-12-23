@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFarm(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.location is string && data.location.size() <= 100 &&
+             data.primaryCrop in ['RICE', 'WHEAT', 'POTATO', 'CHILI', 'VEGETABLES', 'JUTE', 'MANGO', 'BANANA', 'OTHER'] &&
+             data.plotCount is int && data.plotCount >= 1 && data.plotCount <= 100 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             (!('plantingDateEpochMs' in data) || (data.plantingDateEpochMs is int && data.plantingDateEpochMs > 0)) &&
+             (!('growthStage' in data) || data.growthStage in ['SEEDLING', 'VEGETATIVE', 'FLOWERING', 'FRUITING', 'MATURE', 'UNKNOWN']) &&
+             (!('areaValue' in data) || (data.areaValue is number && data.areaValue > 0 && data.areaValue <= 100000)) &&
+             (!('areaUnit' in data) || data.areaUnit in ['SHOTOK', 'BIGHA', 'ACRE', 'HECTARE']) &&
+             (!('expectedHarvestDateEpochMs' in data) || (data.expectedHarvestDateEpochMs is int && data.expectedHarvestDateEpochMs > 0)) &&
+             (!('weatherAlertsMuted' in data) || data.weatherAlertsMuted is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCandidateList(items) {
+      return items is list &&
+             items.size() <= 3 &&
+             (items.size() < 1 || (items[0] is string && items[0].size() <= 300)) &&
+             (items.size() < 2 || (items[1] is string && items[1].size() <= 300)) &&
+             (items.size() < 3 || (items[2] is string && items[2].size() <= 300));
+    }
+
+    function isValidProductList(items) {
+      return items is list &&
+             items.size() <= 5 &&
+             (items.size() < 1 || (items[0] is string && items[0].size() <= 300)) &&
+             (items.size() < 2 || (items[1] is string && items[1].size() <= 300)) &&
+             (items.size() < 3 || (items[2] is string && items[2].size() <= 300)) &&
+             (items.size() < 4 || (items[3] is string && items[3].size() <= 300)) &&
+             (items.size() < 5 || (items[4] is string && items[4].size() <= 300));
+    }
+
+    function isValidScan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.cropType in ['AUTO', 'RICE', 'WHEAT', 'POTATO', 'CHILI', 'VEGETABLES', 'JUTE', 'MANGO', 'BANANA', 'FLOWER', 'OTHER'] &&
+             data.cropDisplayName is string && data.cropDisplayName.size() >= 1 && data.cropDisplayName.size() <= 80 &&
+             (!('cropVariety' in data) || (data.cropVariety is string && data.cropVariety.size() <= 100)) &&
+             (!('plantOverview' in data) || (data.plantOverview is string && data.plantOverview.size() <= 600)) &&
+             (!('farmerNotes' in data) || (data.farmerNotes is string && data.farmerNotes.size() <= 240)) &&
+             (!('farmId' in data) || (data.farmId is string && data.farmId.size() <= 128)) &&
+             (!('farmName' in data) || (data.farmName is string && data.farmName.size() <= 80)) &&
+             (!('thumbBase64' in data) || data.thumbBase64 == null || (data.thumbBase64 is string && data.thumbBase64.size() <= 25000)) &&
+             (!('imageBase64' in data) || data.imageBase64 == null || (data.imageBase64 is string && data.imageBase64.size() <= 160000)) &&
+             (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 140)) &&
+             (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+             (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+             (!('nearbySummary' in data) || (data.nearbySummary is string && data.nearbySummary.size() <= 1000)) &&
+             (!('nearbyAgroPlaces' in data) || (data.nearbyAgroPlaces is list && data.nearbyAgroPlaces.size() <= 8 && (data.nearbyAgroPlaces.size() == 0 || data.nearbyAgroPlaces[0] is string))) &&
+             data.diseaseName is string && data.diseaseName.size() >= 1 && data.diseaseName.size() <= 120 &&
+             data.scientificName is string && data.scientificName.size() <= 120 &&
+             data.healthStatus in ['HEALTHY', 'MILD', 'SEVERE'] &&
+             data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             data.symptoms is list && data.symptoms.size() <= 10 && (data.symptoms.size() == 0 || data.symptoms[0] is string) &&
+             data.immediateActions is list && data.immediateActions.size() <= 10 && (data.immediateActions.size() == 0 || data.immediateActions[0] is string) &&
+             data.preventionTips is list && data.preventionTips.size() <= 10 && (data.preventionTips.size() == 0 || data.preventionTips[0] is string) &&
+             data.languageCode in ['bn', 'en'] &&
+             (!('treatmentStartedAt' in data) || (data.treatmentStartedAt is timestamp && data.treatmentStartedAt <= request.time)) &&
+             (!('parentScanId' in data) || isValidId(data.parentScanId)) &&
+             (!('lastFollowUpScanId' in data) || isValidId(data.lastFollowUpScanId)) &&
+             (!('recoveryProbability' in data) || (data.recoveryProbability is int && data.recoveryProbability >= 0 && data.recoveryProbability <= 100)) &&
+             (!('imageIssue' in data) || data.imageIssue in ['NONE', 'TOO_BLURRY', 'BLURRY', 'TOO_DARK', 'TOO_FAR', 'NOT_A_PLANT', 'GLARE']) &&
+             (!('trustLevel' in data) || data.trustLevel in ['HIGH', 'MEDIUM', 'LOW', 'RETAKE_REQUIRED', 'PRELIMINARY']) &&
+             (!('candidateDiseases' in data) || isValidCandidateList(data.candidateDiseases)) &&
+             (!('recommendedProducts' in data) || isValidProductList(data.recommendedProducts)) &&
+             (!('feedbackHelpful' in data) || data.feedbackHelpful is bool) &&
+             (!('feedbackReason' in data) || data.feedbackReason == null || data.feedbackReason in ['WRONG_CROP', 'WRONG_DISEASE', 'UNCLEAR_STEPS']) &&
+             (!('feedbackAt' in data) || (data.feedbackAt is timestamp && data.feedbackAt <= request.time)) &&
+             (!('photoHash' in data) || data.photoHash == null || (data.photoHash is string && data.photoHash.size() == 16)) &&
+             (!('qualityStatus' in data) || data.qualityStatus == null || data.qualityStatus in ['OK', 'FAIR', 'POOR']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScanMedia(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.imageBase64 is string && data.imageBase64.size() >= 1 && data.imageBase64.size() <= 160000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.scanId) &&
+             data.cropDisplayName is string && data.cropDisplayName.size() >= 1 && data.cropDisplayName.size() <= 80 &&
+             data.diseaseName is string && data.diseaseName.size() >= 1 && data.diseaseName.size() <= 120 &&
+             (!('imageThumbBase64' in data) || data.imageThumbBase64 == null || (data.imageThumbBase64 is string && data.imageThumbBase64.size() <= 60000)) &&
+             data.triggerAtEpochMs is int && data.triggerAtEpochMs > 0 &&
+             data.repeatRule in ['ONCE', 'DAILY', 'EVERY_3_DAYS', 'WEEKLY', 'CUSTOM'] &&
+             (!('customIntervalDays' in data) || data.customIntervalDays == null || (data.customIntervalDays is int && data.customIntervalDays >= 1 && data.customIntervalDays <= 90)) &&
+             (data.repeatRule != 'CUSTOM' || ('customIntervalDays' in data && data.customIntervalDays is int && data.customIntervalDays >= 1 && data.customIntervalDays <= 90)) &&
+             (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 300)) &&
+             data.status in ['PENDING', 'SNOOZED', 'DONE', 'DISMISSED'] &&
+             (!('completedAtEpochMs' in data) || data.completedAtEpochMs == null || (data.completedAtEpochMs is int && data.completedAtEpochMs >= 0)) &&
+             data.updatedAtEpochMs is int && data.updatedAtEpochMs > 0 &&
+             (!('planId' in data) || data.planId == null || isValidId(data.planId)) &&
+             (!('followUpCheckpoint' in data) || data.followUpCheckpoint is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTreatmentPlan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.scanId) &&
+             (!('farmId' in data) || data.farmId == null || isValidId(data.farmId)) &&
+             data.cropDisplayName is string && data.cropDisplayName.size() >= 1 && data.cropDisplayName.size() <= 80 &&
+             data.diseaseName is string && data.diseaseName.size() >= 1 && data.diseaseName.size() <= 120 &&
+             data.status in ['ACTIVE', 'IMPROVING', 'SAME', 'WORSE', 'COMPLETED'] &&
+             data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 12 &&
+             (data.steps[0] is string && data.steps[0].size() <= 300) &&
+             data.followUpDays is list && data.followUpDays.size() <= 4 &&
+             data.consecutiveWorseCount is int && data.consecutiveWorseCount >= 0 && data.consecutiveWorseCount <= 20 &&
+             (!('latestRecoveryPercent' in data) || data.latestRecoveryPercent == null || (data.latestRecoveryPercent is int && data.latestRecoveryPercent >= 0 && data.latestRecoveryPercent <= 100)) &&
+             data.startedAtEpochMs is int && data.startedAtEpochMs > 0 &&
+             data.updatedAtEpochMs is int && data.updatedAtEpochMs > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFeedback(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.scanId) &&
+             data.verdict in ['YES', 'NO'] &&
+             (!('correctCropId' in data) || data.correctCropId == null || (data.correctCropId is string && data.correctCropId.size() <= 64)) &&
+             (!('correctDiseaseId' in data) || data.correctDiseaseId == null || (data.correctDiseaseId is string && data.correctDiseaseId.size() <= 96)) &&
+             data.photoConsent is bool &&
+             (!('reason' in data) || data.reason == null || (data.reason is string && data.reason.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConsentVersionId(versionId) {
+      return versionId is string && versionId.matches('^[1-9][0-9]{0,5}$');
+    }
+
+    function isValidUserConsent(data, versionId) {
+      return data.termsVersion is int &&
+             data.termsVersion >= 1 &&
+             data.termsVersion <= 999999 &&
+             string(data.termsVersion) == versionId &&
+             data.acceptedAt is timestamp &&
+             data.acceptedAt <= request.time &&
+             data.appVersion is string &&
+             data.appVersion.size() >= 1 &&
+             data.appVersion.size() <= 40 &&
+             data.language in ['bn', 'en'] &&
+             data.analytics is bool;
+    }
+
+    match /users/{userId} {
+      allow get, list, delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/farms/{farmId} {
+      allow get: if isOwner(userId) && isValidId(farmId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(farmId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'location', 'primaryCrop', 'plotCount', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'location', 'primaryCrop', 'plotCount', 'notes', 'plantingDateEpochMs', 'growthStage', 'areaValue', 'areaUnit', 'expectedHarvestDateEpochMs', 'weatherAlertsMuted', 'createdAt', 'updatedAt']) &&
+                       isValidFarm(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(farmId) &&
+                       isValidFarm(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'primaryCrop', 'plotCount', 'notes', 'plantingDateEpochMs', 'growthStage', 'areaValue', 'areaUnit', 'expectedHarvestDateEpochMs', 'weatherAlertsMuted', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(farmId);
+    }
+
+    match /users/{userId}/scans/{scanId} {
+      allow get: if isOwner(userId) && isValidId(scanId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       incoming().keys().hasAll(['userId', 'cropType', 'cropDisplayName', 'diseaseName', 'scientificName', 'healthStatus', 'confidencePercent', 'summary', 'symptoms', 'immediateActions', 'preventionTips', 'languageCode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'cropType', 'cropDisplayName', 'cropVariety', 'plantOverview', 'farmerNotes', 'farmId', 'farmName', 'thumbBase64', 'imageBase64', 'locationLabel', 'latitude', 'longitude', 'nearbySummary', 'nearbyAgroPlaces', 'diseaseName', 'scientificName', 'healthStatus', 'confidencePercent', 'summary', 'symptoms', 'immediateActions', 'preventionTips', 'languageCode', 'treatmentStartedAt', 'parentScanId', 'lastFollowUpScanId', 'recoveryProbability', 'imageIssue', 'trustLevel', 'candidateDiseases', 'recommendedProducts', 'feedbackHelpful', 'feedbackReason', 'feedbackAt', 'photoHash', 'qualityStatus', 'createdAt', 'updatedAt']) &&
+                       isValidScan(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       isValidScan(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (!incoming().diff(existing()).affectedKeys().hasAny(['imageBase64']) || !('imageBase64' in incoming())) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['farmId', 'farmName', 'thumbBase64', 'imageBase64', 'treatmentStartedAt', 'lastFollowUpScanId', 'feedbackHelpful', 'feedbackReason', 'feedbackAt', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(scanId);
+
+      match /media/{mediaId} {
+        allow get: if isOwner(userId) && isValidId(scanId) && mediaId == 'main';
+        allow list: if isOwner(userId) && isValidId(scanId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(scanId) &&
+                         mediaId == 'main' &&
+                         incoming().keys().hasAll(['userId', 'imageBase64', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'imageBase64', 'createdAt', 'updatedAt']) &&
+                         isValidScanMedia(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(scanId) &&
+                         mediaId == 'main' &&
+                         isValidScanMedia(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['imageBase64', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(scanId) && isValidId(mediaId);
+      }
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().keys().hasAll(['userId', 'scanId', 'cropDisplayName', 'diseaseName', 'triggerAtEpochMs', 'repeatRule', 'status', 'updatedAtEpochMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'scanId', 'cropDisplayName', 'diseaseName', 'imageThumbBase64', 'triggerAtEpochMs', 'repeatRule', 'customIntervalDays', 'note', 'status', 'completedAtEpochMs', 'updatedAtEpochMs', 'planId', 'followUpCheckpoint', 'createdAt', 'updatedAt']) &&
+                       isValidReminder(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidReminder(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().scanId == existing().scanId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['cropDisplayName', 'diseaseName', 'imageThumbBase64', 'triggerAtEpochMs', 'repeatRule', 'customIntervalDays', 'note', 'status', 'completedAtEpochMs', 'updatedAtEpochMs', 'planId', 'followUpCheckpoint', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    match /users/{userId}/plans/{planId} {
+      allow get: if isOwner(userId) && isValidId(planId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(planId) &&
+                       incoming().keys().hasAll(['userId', 'scanId', 'cropDisplayName', 'diseaseName', 'status', 'steps', 'followUpDays', 'consecutiveWorseCount', 'startedAtEpochMs', 'updatedAtEpochMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'scanId', 'farmId', 'cropDisplayName', 'diseaseName', 'status', 'steps', 'followUpDays', 'consecutiveWorseCount', 'latestRecoveryPercent', 'startedAtEpochMs', 'updatedAtEpochMs', 'createdAt', 'updatedAt']) &&
+                       isValidTreatmentPlan(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(planId) &&
+                       isValidTreatmentPlan(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().scanId == existing().scanId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'steps', 'followUpDays', 'consecutiveWorseCount', 'latestRecoveryPercent', 'updatedAtEpochMs', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(planId);
+    }
+
+    match /users/{userId}/feedback/{feedbackId} {
+      allow get: if isOwner(userId) && isValidId(feedbackId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(feedbackId) &&
+                       incoming().keys().hasAll(['userId', 'scanId', 'verdict', 'photoConsent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'scanId', 'verdict', 'correctCropId', 'correctDiseaseId', 'photoConsent', 'reason', 'createdAt', 'updatedAt']) &&
+                       isValidFeedback(incoming(), userId);
+
+      allow delete: if isOwner(userId) && isValidId(feedbackId);
+    }
+
+    match /users/{userId}/consents/{version} {
+      allow get: if isOwner(userId) && isValidConsentVersionId(version);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidConsentVersionId(version) &&
+                       incoming().keys().hasAll(['termsVersion', 'acceptedAt', 'appVersion', 'language', 'analytics']) &&
+                       incoming().keys().hasOnly(['termsVersion', 'acceptedAt', 'appVersion', 'language', 'analytics']) &&
+                       isValidUserConsent(incoming(), version);
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidConsentVersionId(version);
+    }
+  }
+}
