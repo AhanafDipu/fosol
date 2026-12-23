@@ -51,6 +51,8 @@ import com.example.data.offline.DiseaseKnowledgeCatalog
 import com.example.data.offline.ImageQualityAnalyzer
 import com.example.data.offline.NetworkMonitor
 import com.example.data.offline.OfflineCropAnalyzer
+import com.example.data.offline.OfflinePlantDecision
+import com.example.data.offline.OfflinePlantDetector
 import com.example.data.offline.OfflinePreliminaryReport
 import com.example.data.offline.OfflineSymptomAnswers
 import com.example.data.offline.OfflineSyncScheduler
@@ -64,6 +66,7 @@ import com.example.data.offline.ScanPhotoDecodeResult
 import com.example.data.repository.CropAiRepository
 import com.example.data.repository.FarmAndScanRepository
 import com.example.data.repository.LanguageRepository
+import com.example.data.repository.PlantCheckResult
 import com.example.data.repository.ReminderRepository
 import com.example.data.repository.RemoteConfigRepository
 import com.example.data.repository.TreatmentPlanRepository
@@ -3469,6 +3472,65 @@ class MainViewModel(
                 flow.value = cur
             }
         }
+    }
+
+    /**
+     * Checks immediately after camera capture OR gallery selection whether the image shows a plant.
+     * Runs 100% offline via bundled ML Kit Image Labeling + ImageQualityAnalyzer fallback:
+     * - Definite plants or definite non-plants return instantly (~100 ms) offline & online.
+     * - Ambiguous photos (e.g., green fabric, pale produce) escalate to fast online Gemini Flash-Lite
+     *   when connected, otherwise fall back cleanly to the local verdict.
+     */
+    suspend fun checkPhotoIsPlant(
+        bitmap: Bitmap,
+        language: AppLanguage = _currentLanguage.value
+    ): PlantCheckResult {
+        val rc = remoteConfigRepository.current()
+        val offlineResult = OfflinePlantDetector.detect(
+            bitmap = bitmap,
+            language = language,
+            qualityConfig = rc.toImageQualityConfig()
+        )
+
+        val isOnline = networkMonitor.refresh()
+        val confidentOfflineMl = offlineResult.usedMlKit && offlineResult.confidencePercent >= 72
+        when (offlineResult.decision) {
+            OfflinePlantDecision.DEFINITE_NOT_PLANT -> {
+                if (confidentOfflineMl || !isOnline) {
+                    return PlantCheckResult(
+                        isPlant = false,
+                        confidencePercent = offlineResult.confidencePercent,
+                        detectedObject = offlineResult.detectedObject,
+                        usedOnlineCheck = false
+                    )
+                }
+            }
+            OfflinePlantDecision.DEFINITE_PLANT -> {
+                if (confidentOfflineMl || !isOnline) {
+                    return PlantCheckResult(
+                        isPlant = true,
+                        confidencePercent = offlineResult.confidencePercent,
+                        detectedObject = offlineResult.detectedObject,
+                        usedOnlineCheck = false
+                    )
+                }
+            }
+            OfflinePlantDecision.UNCERTAIN -> Unit
+        }
+
+        if (isOnline) {
+            val aiResult = aiRepository.checkIsPlant(bitmap, language)
+            if (aiResult != null) {
+                return aiResult
+            }
+        }
+
+        return PlantCheckResult(
+            isPlant = offlineResult.decision != OfflinePlantDecision.DEFINITE_NOT_PLANT,
+            confidencePercent = offlineResult.confidencePercent,
+            detectedObject = offlineResult.detectedObject,
+            usedOnlineCheck = false
+        )
     }
 
     private companion object {

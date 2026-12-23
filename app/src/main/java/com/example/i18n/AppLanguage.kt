@@ -553,6 +553,12 @@ interface UiStrings {
     val cameraUnavailable: String
     val scanBlurWarningTitle: String
     val scanBlurWarningDesc: String
+    val scanCheckingPlantLabel: String
+    val scanPlantDetectedBadge: String
+    val scanNotPlantTitle: String
+    val scanNotPlantDescGeneric: String
+    val scanNotPlantDescDetectedFmt: String
+    val scanNotPlantDismissBtn: String
     val scanDailyCapWarningTitleFmt: String
     val scanDailyCapWarningDesc: String
     // Phase 2 completion UI strings
@@ -1358,6 +1364,12 @@ private object BanglaUiStrings : UiStrings {
     override val cameraUnavailable = "ক্যামেরা পাওয়া যায়নি। গ্যালারি থেকে নিন।"
     override val scanBlurWarningTitle = "ছবি কিছুটা ঝাপসা হতে পারে"
     override val scanBlurWarningDesc = "আরও স্পষ্ট ফলাফলের জন্য হাত স্থির রেখে পাতার কাছ থেকে ছবি তুলুন, অথবা চাইলে এই ছবি দিয়েই পরীক্ষা করতে পারেন।"
+    override val scanCheckingPlantLabel = "গাছ আছে কিনা যাচাই হচ্ছে..."
+    override val scanPlantDetectedBadge = "গাছ শনাক্ত হয়েছে"
+    override val scanNotPlantTitle = "এটি কোনো গাছ বা ফসলের ছবি নয়"
+    override val scanNotPlantDescGeneric = "ছবিতে কোনো গাছ বা ফসলের পাতা পাওয়া যায়নি। ছবিটি মুছে ফেলা হয়েছে — অনুগ্রহ করে গাছের স্পষ্ট ছবি তুলুন বা আবার বাছাই করুন।"
+    override val scanNotPlantDescDetectedFmt = "ছবিতে \"%s\" দেখা যাচ্ছে, যা গাছ বা ফসল নয়। ছবিটি মুছে ফেলা হয়েছে — অনুগ্রহ করে গাছ, পাতা, ফল বা ফুলের ছবি দিন।"
+    override val scanNotPlantDismissBtn = "বুঝেছি"
     override val scanDailyCapWarningTitleFmt = "আজকের দৈনিক পরীক্ষা সীমা (%d/%d) পূর্ণ হয়েছে"
     override val scanDailyCapWarningDesc = "আপনি আজকের নিয়মিত পরীক্ষা সীমায় পৌঁছেছেন। জরুরি প্রয়োজনে এখনো পরীক্ষা করতে পারবেন, বা History থেকে আগের পরামর্শ দেখুন।"
     override val actionReadAloud = "শুনুন"
@@ -2148,6 +2160,12 @@ private object EnglishUiStrings : UiStrings {
     override val cameraUnavailable = "Camera unavailable. Pick from Gallery."
     override val scanBlurWarningTitle = "Photo looks slightly blurry"
     override val scanBlurWarningDesc = "For best accuracy, steady your phone and capture a sharper close-up—or analyze this photo anyway."
+    override val scanCheckingPlantLabel = "Checking if this is a plant..."
+    override val scanPlantDetectedBadge = "Plant detected"
+    override val scanNotPlantTitle = "This isn't a plant photo"
+    override val scanNotPlantDescGeneric = "No plant or leaf was found in this photo, so it was removed. Please retake or select a clear photo of a plant."
+    override val scanNotPlantDescDetectedFmt = "We detected \"%s\" instead of a plant, so the photo was removed. Please take or select a clear photo of a plant, leaf, fruit, or flower."
+    override val scanNotPlantDismissBtn = "Dismiss"
     override val scanDailyCapWarningTitleFmt = "Daily scan advisory (%d/%d today)"
     override val scanDailyCapWarningDesc = "You've reached today's recommended AI scan pace. Urgent checks still work anytime, or review saved results in History."
     override val actionReadAloud = "Read aloud"

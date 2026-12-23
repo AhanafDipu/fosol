@@ -1345,7 +1345,8 @@ private fun AuthenticatedShell(
                                         imageSource = source
                                     )
                                 },
-                                onRetrySaveDiagnosis = { viewModel.retrySaveDiagnosis(language) }
+                                onRetrySaveDiagnosis = { viewModel.retrySaveDiagnosis(language) },
+                                onCheckIsPlant = { bmp -> viewModel.checkPhotoIsPlant(bmp, language) }
                             )
                         }
                         composable(ROUTE_HISTORY) {
