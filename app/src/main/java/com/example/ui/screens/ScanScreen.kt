@@ -39,10 +39,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -819,71 +819,103 @@ fun ScanScreen(
                                 }
                             }
                         } else if (plantCheckStatus == PlantCheckStatus.NotPlant) {
+                            val detected = notPlantDetectedObject
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+                                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 196.dp)
                                     .testTag("scan_not_plant_card")
                             ) {
                                 Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 20.dp, vertical = 18.dp)
+                                        .padding(start = 18.dp, end = 14.dp, top = 18.dp, bottom = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                                        modifier = Modifier.size(52.dp)
+                                    Row(
+                                        verticalAlignment = Alignment.Top,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = AppIcons.AlertTriangle,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.size(26.dp)
+                                        Icon(
+                                            imageVector = AppIcons.AlertTriangle,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier
+                                                .padding(top = 2.dp)
+                                                .size(28.dp)
+                                        )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = if (!detected.isNullOrBlank()) {
+                                                    String.format(strings.scanNotPlantTitleDetectedFmt, detected)
+                                                } else {
+                                                    strings.scanNotPlantTitle
+                                                },
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onErrorContainer
+                                            )
+                                            Text(
+                                                text = strings.scanNotPlantDescGeneric,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.88f)
                                             )
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = strings.scanNotPlantTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onErrorContainer,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    val detected = notPlantDetectedObject
-                                    Text(
-                                        text = if (!detected.isNullOrBlank()) {
-                                            String.format(strings.scanNotPlantDescDetectedFmt, detected)
-                                        } else {
-                                            strings.scanNotPlantDescGeneric
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    TextButton(
-                                        onClick = {
-                                            plantCheckStatus = PlantCheckStatus.Idle
-                                            notPlantDetectedObject = null
-                                        },
-                                        modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .testTag("scan_not_plant_dismiss_button")
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = strings.scanNotPlantDismissBtn,
-                                            color = MaterialTheme.colorScheme.error,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        TextButton(
+                                            onClick = {
+                                                plantCheckStatus = PlantCheckStatus.Idle
+                                                notPlantDetectedObject = null
+                                            },
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("scan_not_plant_dismiss_button")
+                                        ) {
+                                            Text(
+                                                text = strings.scanNotPlantDismissBtn,
+                                                color = MaterialTheme.colorScheme.error,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                        Button(
+                                            onClick = {
+                                                plantCheckStatus = PlantCheckStatus.Idle
+                                                notPlantDetectedObject = null
+                                                handleTakePhotoClick()
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.error,
+                                                contentColor = MaterialTheme.colorScheme.onError
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("scan_not_plant_try_again_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = AppIcons.Refresh,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = strings.scanNotPlantTryAgainBtn,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
                             }
