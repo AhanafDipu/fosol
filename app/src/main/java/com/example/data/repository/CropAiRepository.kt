@@ -1016,9 +1016,9 @@ class CropAiRepository internal constructor(
             return Result.failure(
                 IllegalArgumentException(
                     if (language == AppLanguage.BANGLA) {
-                        "এটি কোনো গাছের ছবি নয়—তাই পুনরুদ্ধারের অনুমান করা হয়নি।"
+                        "এটি কোনো গাছের ছবি নয় - তাই পুনরুদ্ধারের অনুমান করা হয়নি।"
                     } else {
-                        "No plant detected—recovery estimation is only available for plants."
+                        "No plant detected - recovery estimation is only available for plants."
                     }
                 )
             )
@@ -1947,7 +1947,7 @@ class CropAiRepository internal constructor(
     }
 
     private fun buildCropContextDescription(cropType: CropType): String = when (cropType) {
-        CropType.AUTO -> "Unselected / AI Lens mode — identify any crop, fruit, vegetable, tree, herb, or flower directly from the photo"
+        CropType.AUTO -> "Unselected / AI Lens mode - identify any crop, fruit, vegetable, tree, herb, or flower directly from the photo"
         CropType.RICE -> "Rice / Paddy (ধান - Boro, Aman, or Aus leaf, stem, or panicle)"
         CropType.WHEAT -> "Wheat (গম - leaf, stem, or spike)"
         CropType.POTATO -> "Potato (আলু - foliage or tuber)"
@@ -1957,7 +1957,7 @@ class CropAiRepository internal constructor(
         CropType.MANGO -> "Mango & Litchi (আম ও লিচু - leaves, panicles/blossoms, or developing fruit)"
         CropType.BANANA -> "Banana & Papaya (কলা ও পেঁপে - leaf or fruit)"
         CropType.FLOWER -> "Flowers & Garden Plants (ফুল ও বাগানের গাছ - e.g., rose, hibiscus, marigold, bougainvillea, jasmine, orchid)"
-        CropType.OTHER -> "Other local crop or plant (ভুট্টা/ডাল/পান বা অন্যান্য — e.g., maize, lentil, pulse, betel leaf, or local fruit)"
+        CropType.OTHER -> "Other local crop or plant (ভুট্টা/ডাল/পান বা অন্যান্য - e.g., maize, lentil, pulse, betel leaf, or local fruit)"
     }
 
     private fun scaleBitmapForAi(source: Bitmap, maxDim: Int): Bitmap {

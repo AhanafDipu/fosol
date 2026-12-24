@@ -19,6 +19,9 @@ import com.example.data.legal.ConsentVersions
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.work.WorkManager
+import com.example.data.feed.AgriFeedRepository
+import com.example.data.feed.AgriFeedUiState
+import com.example.data.feed.FeedCategory
 import com.example.data.local.DiseaseGuideDao
 import com.example.data.local.FarmWeatherCacheDao
 import com.example.data.local.FarmWeatherCacheEntity
@@ -535,6 +538,21 @@ class MainViewModel(
     private val _weatherUiState = MutableStateFlow(WeatherUiState())
     val weatherUiState: StateFlow<WeatherUiState> = _weatherUiState.asStateFlow()
 
+    private val agriFeedRepository = AgriFeedRepository(context = appContext)
+    private val _agriFeedUiState = MutableStateFlow(AgriFeedUiState())
+    val agriFeedUiState: StateFlow<AgriFeedUiState> = _agriFeedUiState.asStateFlow()
+
+    private val fallbackNotificationsUnifiedEnabled = MutableStateFlow(false)
+    val notificationsUnifiedEnabled: StateFlow<Boolean> =
+        (languageRepository?.notificationsUnifiedEnabledFlow ?: fallbackNotificationsUnifiedEnabled)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = false
+            )
+
+    private var feedLoadJob: Job? = null
+
     private val _accountDeletionState = MutableStateFlow<AccountDeletionUiState>(AccountDeletionUiState.Idle)
     val accountDeletionState: StateFlow<AccountDeletionUiState> = _accountDeletionState.asStateFlow()
 
@@ -614,11 +632,29 @@ class MainViewModel(
                         val decoded = WeatherRepository.decodeReportJson(cachedJson, asCache = true)
                         if (decoded != null) {
                             _weatherUiState.value = _weatherUiState.value.copy(report = decoded)
+                            syncFeedRiskBanner(decoded, _currentLanguage.value)
                         }
                     }
                 }
             }
+            viewModelScope.launch {
+                langRepo.feedLikedIdsFlow.collect { liked ->
+                    _agriFeedUiState.value = _agriFeedUiState.value.copy(likedIds = liked)
+                }
+            }
+            viewModelScope.launch {
+                langRepo.feedBookmarkedIdsFlow.collect { saved ->
+                    _agriFeedUiState.value = _agriFeedUiState.value.copy(bookmarkedIds = saved)
+                }
+            }
+            viewModelScope.launch {
+                langRepo.feedSeenIdsFlow.collect { seen ->
+                    _agriFeedUiState.value = _agriFeedUiState.value.copy(seenIds = seen)
+                }
+            }
         }
+        // Preload cached or live Agri Feed headlines so the Home top-bar badge stays current.
+        loadAgriFeed(_currentLanguage.value, forceRefresh = false)
         // Dedicated serialized sync worker: never drops offline -> online recovery events or enters error spin loops.
         viewModelScope.launch {
             for (settleDelayMs in syncSignal) {
@@ -743,6 +779,7 @@ class MainViewModel(
                             report = report,
                             errorMessage = null
                         )
+                        syncFeedRiskBanner(report, language)
                         runCatching {
                             languageRepository?.saveCachedWeatherJson(
                                 WeatherRepository.encodeReportJson(report)
@@ -3441,6 +3478,138 @@ class MainViewModel(
                 fallbackNotificationRationaleShown.value = true
             }
         }
+    }
+
+    fun onUnifiedNotificationsGranted(language: AppLanguage = _currentLanguage.value) {
+        viewModelScope.launch {
+            if (languageRepository != null) {
+                languageRepository.setNotificationsUnifiedEnabled(true)
+            } else {
+                fallbackNotificationsUnifiedEnabled.value = true
+                fallbackNotificationRationaleShown.value = true
+            }
+            val ctx = appContext ?: return@launch
+            runCatching {
+                val helper = com.example.notifications.ScanNotificationHelper(ctx)
+                helper.ensureChannel(language)
+                com.example.data.weather.WeatherAlertWorker.enqueueDaily(ctx)
+            }
+            _weatherUiState.value.report?.let { report ->
+                maybeNotifyLiveWeatherRisk(report, language)
+            }
+        }
+    }
+
+    fun loadAgriFeed(language: AppLanguage = _currentLanguage.value, forceRefresh: Boolean = false) {
+        if (feedLoadJob?.isActive == true && !forceRefresh) return
+        feedLoadJob?.cancel()
+        feedLoadJob = viewModelScope.launch {
+            val current = _agriFeedUiState.value
+            _agriFeedUiState.value = current.copy(
+                isLoading = current.articles.isEmpty() && !forceRefresh,
+                isRefreshing = forceRefresh || current.articles.isNotEmpty(),
+                errorMessage = null
+            )
+            val result = agriFeedRepository.loadFeed(language = language, forceRefresh = forceRefresh)
+            val banner = AgriFeedRepository.buildRiskBannerFromWeather(_weatherUiState.value.report, language)
+            _agriFeedUiState.value = _agriFeedUiState.value.copy(
+                articles = result.articles,
+                riskBanner = banner,
+                isLoading = false,
+                isRefreshing = false,
+                isFromCache = result.fromCache,
+                lastUpdatedEpochMs = result.fetchedAtEpochMs,
+                errorMessage = result.errorMessage
+            )
+        }
+    }
+
+    fun selectFeedCategory(category: FeedCategory) {
+        _agriFeedUiState.value = _agriFeedUiState.value.copy(selectedCategory = category)
+    }
+
+    fun updateFeedSearchQuery(query: String) {
+        _agriFeedUiState.value = _agriFeedUiState.value.copy(searchQuery = query)
+    }
+
+    fun toggleFeedSavedFilter() {
+        _agriFeedUiState.value = _agriFeedUiState.value.copy(
+            savedOnly = !_agriFeedUiState.value.savedOnly
+        )
+    }
+
+    fun toggleFeedLike(articleId: String) {
+        viewModelScope.launch {
+            val repo = languageRepository
+            if (repo != null) {
+                repo.toggleFeedLike(articleId)
+            } else {
+                val cur = _agriFeedUiState.value.likedIds.toMutableSet()
+                if (!cur.add(articleId)) cur.remove(articleId)
+                _agriFeedUiState.value = _agriFeedUiState.value.copy(likedIds = cur)
+            }
+        }
+    }
+
+    fun toggleFeedBookmark(articleId: String) {
+        viewModelScope.launch {
+            val repo = languageRepository
+            if (repo != null) {
+                repo.toggleFeedBookmark(articleId)
+            } else {
+                val cur = _agriFeedUiState.value.bookmarkedIds.toMutableSet()
+                if (!cur.add(articleId)) cur.remove(articleId)
+                _agriFeedUiState.value = _agriFeedUiState.value.copy(bookmarkedIds = cur)
+            }
+        }
+    }
+
+    fun markAllFeedArticlesSeen() {
+        val ids = _agriFeedUiState.value.articles.map { it.id }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val repo = languageRepository
+            if (repo != null) {
+                repo.markFeedArticlesSeen(ids)
+            } else {
+                _agriFeedUiState.value = _agriFeedUiState.value.copy(
+                    seenIds = _agriFeedUiState.value.seenIds + ids
+                )
+            }
+        }
+    }
+
+    private fun syncFeedRiskBanner(report: com.example.data.weather.WeatherReport, language: AppLanguage) {
+        val banner = AgriFeedRepository.buildRiskBannerFromWeather(report, language)
+        _agriFeedUiState.value = _agriFeedUiState.value.copy(riskBanner = banner)
+        if (banner != null) {
+            viewModelScope.launch {
+                maybeNotifyLiveWeatherRisk(report, language)
+            }
+        }
+    }
+
+    private suspend fun maybeNotifyLiveWeatherRisk(
+        report: com.example.data.weather.WeatherReport,
+        language: AppLanguage
+    ) {
+        val ctx = appContext ?: return
+        val banner = AgriFeedRepository.buildRiskBannerFromWeather(report, language) ?: return
+        val helper = com.example.notifications.ScanNotificationHelper(ctx)
+        if (!helper.hasNotificationPermission()) return
+        val dayKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            .format(java.util.Date())
+        val alertKey = "$dayKey:${banner.id}"
+        val lastKey = languageRepository?.getLastFeedRiskAlertKey()
+        if (lastKey == alertKey) return
+        languageRepository?.setLastFeedRiskAlertKey(alertKey)
+        helper.notifyFeedRiskAlert(
+            alertId = banner.id,
+            title = banner.title,
+            body = "${banner.detail} • ${stringsFor(language).weatherAlertBodyHint}",
+            isHighRisk = banner.riskLevel == com.example.data.weather.WeatherRiskLevel.HIGH,
+            language = language
+        )
     }
 
     fun observeCheckedActionSteps(scanId: String): StateFlow<Set<Int>> {

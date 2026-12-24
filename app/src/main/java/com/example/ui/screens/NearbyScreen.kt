@@ -1083,7 +1083,7 @@ private fun NearbyListContent(
         uiState.filteredPlaces.isEmpty() -> {
             AppEmptyOrErrorStateCard(
                 icon = AppIcons.MapPin,
-                message = "${strings.nearbyEmptyFilterTitle} — ${strings.nearbyEmptyFilterDesc}",
+                message = "${strings.nearbyEmptyFilterTitle} - ${strings.nearbyEmptyFilterDesc}",
                 actionLabel = localizeDigits(strings.nearbyResetFiltersBtn, language),
                 actionTag = "nearby_clear_filters_button",
                 onAction = onResetFilters,
